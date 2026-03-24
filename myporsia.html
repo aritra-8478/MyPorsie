@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Myporsia — AI Agents for Your Business</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080810;
+    --surface: #0f0f1a;
+    --orange: #ff5c1a;
+    --yellow: #ffd21e;
+    --teal: #00d4b4;
+    --white: #f5f5f0;
+    --muted: #7a7a8c;
+    --border: rgba(255,255,255,0.07);
+    --card: rgba(255,255,255,0.04);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  .cursor {
+    position: fixed; width: 12px; height: 12px;
+    background: var(--orange); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s;
+  }
+  .cursor-ring {
+    position: fixed; width: 36px; height: 36px;
+    border: 1.5px solid rgba(255,92,26,0.5); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, border-color 0.2s;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1; opacity: 0.5;
+  }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 5%;
+    background: rgba(8,8,16,0.75);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.4rem;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, var(--orange), var(--yellow));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .logo span { -webkit-text-fill-color: var(--teal); }
+  nav ul { list-style: none; display: flex; gap: 2rem; }
+  nav ul a { text-decoration: none; color: var(--muted); font-size: 0.9rem; transition: color 0.2s; }
+  nav ul a:hover { color: var(--white); }
+  .nav-cta {
+    background: var(--orange); color: #000; padding: 0.5rem 1.2rem;
+    border-radius: 100px; font-weight: 700; font-size: 0.85rem;
+    text-decoration: none; transition: transform 0.2s, box-shadow 0.2s;
+    white-space: nowrap;
+  }
+  .nav-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,92,26,0.4); }
+
+  #hero-canvas { position: absolute; inset: 0; z-index: 0; }
+
+  #hero {
+    position: relative; min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; padding: 8rem 5% 4rem;
+    overflow: hidden;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,92,26,0.12); border: 1px solid rgba(255,92,26,0.3);
+    padding: 0.35rem 1rem; border-radius: 100px;
+    font-size: 0.8rem; color: var(--orange); margin-bottom: 2rem;
+    animation: fadeUp 0.8s ease both; position: relative; z-index: 2;
+  }
+  .badge-dot { width: 6px; height: 6px; background: var(--orange); border-radius: 50%; animation: pulse 2s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.4)} }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(2.8rem, 7vw, 5.5rem); line-height: 1.0;
+    letter-spacing: -0.04em; margin-bottom: 1.5rem;
+    animation: fadeUp 0.8s 0.1s ease both; position: relative; z-index: 2;
+  }
+  .hero-title .accent {
+    background: linear-gradient(135deg, var(--orange) 0%, var(--yellow) 50%, var(--teal) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    display: block;
+  }
+
+  .hero-sub {
+    max-width: 560px; font-size: 1.1rem; color: var(--muted); line-height: 1.7;
+    margin-bottom: 2.5rem; animation: fadeUp 0.8s 0.2s ease both;
+    position: relative; z-index: 2;
+  }
+  .hero-sub strong { color: var(--white); }
+
+  .hero-actions {
+    display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 0.8s 0.3s ease both; position: relative; z-index: 2;
+  }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: linear-gradient(135deg, var(--orange), #ff8c00);
+    color: #000; padding: 0.85rem 2rem; border-radius: 100px;
+    font-weight: 700; font-size: 1rem; text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(255,92,26,0.5); }
+
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    color: var(--white); padding: 0.85rem 2rem; border-radius: 100px;
+    font-weight: 500; font-size: 1rem; text-decoration: none;
+    transition: background 0.2s, border-color 0.2s;
+    backdrop-filter: blur(10px);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); }
+
+  .hero-stats {
+    display: flex; gap: 3rem; margin-top: 4rem;
+    animation: fadeUp 0.8s 0.4s ease both; position: relative; z-index: 2;
+  }
+  .stat { text-align: center; }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--orange), var(--yellow));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .scroll-indicator {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    z-index: 2; animation: fadeUp 1s 1s ease both;
+  }
+  .scroll-line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, rgba(255,92,26,0.8), transparent);
+    animation: scrollAnim 2s infinite;
+  }
+  @keyframes scrollAnim {
+    0%{transform:scaleY(0);transform-origin:top}
+    49%{transform:scaleY(1);transform-origin:top}
+    50%{transform:scaleY(1);transform-origin:bottom}
+    100%{transform:scaleY(0);transform-origin:bottom}
+  }
+
+  section { position: relative; z-index: 2; }
+  .section-label {
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--orange); margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -0.03em; line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+  .section-sub { color: var(--muted); font-size: 1rem; max-width: 500px; line-height: 1.7; }
+
+  #how {
+    padding: 7rem 5%;
+    background: linear-gradient(to bottom, var(--bg), var(--surface));
+  }
+  .how-inner { max-width: 1100px; margin: 0 auto; }
+  .how-header { text-align: center; margin-bottom: 5rem; }
+  .how-header .section-sub { margin: 0 auto; }
+
+  .steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 2px; position: relative; }
+  .steps::before {
+    content:''; position: absolute; top: 3.5rem; left: 16.67%; right: 16.67%;
+    height: 1px; background: linear-gradient(to right, var(--orange), var(--teal));
+    z-index: 0;
+  }
+  .step {
+    background: var(--card); border: 1px solid var(--border);
+    padding: 2.5rem; position: relative; z-index: 1;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .step:first-child { border-radius: 16px 0 0 16px; }
+  .step:last-child { border-radius: 0 16px 16px 0; }
+  .step:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,92,26,0.3); }
+  .step-num {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--orange), var(--yellow));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem;
+    color: #000; margin-bottom: 1.5rem;
+  }
+  .step h3 { font-family:'Syne',sans-serif; font-weight:700; font-size:1.2rem; margin-bottom:.75rem; }
+  .step p { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+
+  #plans { padding: 7rem 5%; }
+  .plans-inner { max-width: 1100px; margin: 0 auto; }
+  .plans-header { text-align: center; margin-bottom: 4rem; }
+  .plans-header .section-sub { margin: 0 auto; }
+
+  .plans-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; align-items: start; }
+
+  .plan-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 2.5rem;
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .plan-card::before {
+    content:''; position:absolute; top:0; left:0; right:0; height:3px;
+    background: linear-gradient(to right, transparent, var(--orange), transparent);
+    opacity:0; transition: opacity 0.3s;
+  }
+  .plan-card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(0,0,0,0.4); border-color: rgba(255,92,26,0.2); }
+  .plan-card:hover::before { opacity:1; }
+  .plan-card.popular { border-color: rgba(255,92,26,0.4); background: rgba(255,92,26,0.06); transform: scale(1.03); }
+  .plan-card.popular::before { opacity:1; background: linear-gradient(to right, var(--orange), var(--yellow)); }
+
+  .popular-badge {
+    display: inline-block; background: linear-gradient(135deg, var(--orange), var(--yellow));
+    color: #000; font-size: 0.7rem; font-weight: 700; padding: 0.2rem 0.7rem;
+    border-radius: 100px; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 1rem;
+  }
+  .plan-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .plan-name { font-family:'Syne',sans-serif; font-weight:800; font-size:1.4rem; margin-bottom:.5rem; }
+  .plan-tagline { color: var(--muted); font-size: 0.9rem; margin-bottom: 1.5rem; line-height: 1.5; }
+  .plan-divider { border:none; border-top:1px solid var(--border); margin:1.5rem 0; }
+  .plan-features { list-style:none; display:flex; flex-direction:column; gap:.75rem; }
+  .plan-features li { display:flex; align-items:flex-start; gap:.6rem; font-size:.9rem; color:var(--muted); line-height:1.5; }
+  .plan-features li::before { content:'✓'; color:var(--teal); font-weight:700; flex-shrink:0; margin-top:0.05rem; }
+  .plan-features li.off { opacity:0.4; }
+  .plan-features li.off::before { content:'—'; color:var(--muted); }
+
+  #demo { padding: 7rem 5%; background: linear-gradient(to bottom, var(--bg), #0a0a18); }
+  .demo-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center;
+  }
+
+  .demo-visual { position: relative; }
+  .phone-wrap { width: 280px; margin: 0 auto; position: relative; }
+  .phone-glow {
+    position: absolute; inset: -40px; z-index: 0;
+    background: radial-gradient(ellipse at center, rgba(0,212,180,0.18) 0%, transparent 70%);
+    filter: blur(24px);
+  }
+  .phone-mockup {
+    width: 280px; height: 520px; border-radius: 36px;
+    background: #111118; border: 2px solid rgba(255,255,255,0.1);
+    position: relative; overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05);
+    z-index: 1;
+  }
+  .phone-screen { position:absolute; inset:0; padding:1rem; display:flex; flex-direction:column; gap:.75rem; overflow:hidden; }
+  .wa-header {
+    background:#128C7E; border-radius:12px 12px 0 0;
+    padding:.75rem 1rem; display:flex; align-items:center; gap:.5rem;
+    margin:-1rem -1rem 0 -1rem;
+  }
+  .wa-avatar {
+    width:32px; height:32px; border-radius:50%;
+    background: linear-gradient(135deg, var(--orange), var(--yellow));
+    display:flex; align-items:center; justify-content:center;
+    font-size:.8rem; font-weight:700; color:#000;
+  }
+  .wa-name { font-size:.8rem; font-weight:600; color:#fff; }
+  .wa-status { font-size:.65rem; color:rgba(255,255,255,0.7); }
+  .wa-body { flex:1; display:flex; flex-direction:column; gap:.6rem; padding-top:.5rem; }
+  .msg {
+    max-width:85%; font-size:.72rem; line-height:1.5; border-radius:12px;
+    padding:.5rem .75rem;
+  }
+  .msg.in { background:#1f1f2e; color:var(--white); border-bottom-left-radius:2px; align-self:flex-start; }
+  .msg.out { background:#005c4b; color:var(--white); border-bottom-right-radius:2px; align-self:flex-end; }
+  .msg-time { font-size:.6rem; color:rgba(255,255,255,0.4); text-align:right; margin-top:.2rem; }
+  .typing {
+    background:#1f1f2e; border-radius:12px; padding:.5rem .75rem;
+    width:fit-content; display:flex; gap:4px; align-items:center; align-self:flex-start;
+  }
+  .dot { width:6px; height:6px; background:var(--muted); border-radius:50%; }
+  .dot:nth-child(1){animation:bounce 1.2s 0s infinite}
+  .dot:nth-child(2){animation:bounce 1.2s .2s infinite}
+  .dot:nth-child(3){animation:bounce 1.2s .4s infinite}
+  @keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+  .demo-content .section-title { text-align:left; }
+  .demo-content .section-label { text-align:left; }
+  .demo-content .section-sub { margin-bottom:0; }
+
+  .demo-list { list-style:none; margin:2rem 0; display:flex; flex-direction:column; gap:1rem; }
+  .demo-list li {
+    display:flex; align-items:flex-start; gap:1rem;
+    background:var(--card); border:1px solid var(--border);
+    padding:1rem 1.2rem; border-radius:12px; font-size:.9rem; line-height:1.5;
+    transition:border-color .2s, background .2s;
+  }
+  .demo-list li:hover { border-color:rgba(0,212,180,0.3); background:rgba(0,212,180,0.04); }
+  .demo-list-icon { font-size:1.3rem; flex-shrink:0; }
+
+  #trust { padding: 5rem 5%; background: var(--surface); }
+  .trust-inner { max-width:1100px; margin:0 auto; text-align:center; }
+  .trust-title {
+    font-size:.75rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:2.5rem;
+  }
+  .trust-logos { display:flex; align-items:center; justify-content:center; gap:3rem; flex-wrap:wrap; }
+  .trust-logo {
+    font-family:'Syne',sans-serif; font-weight:700; font-size:1.1rem;
+    color:rgba(255,255,255,0.2); letter-spacing:-0.02em; transition:color .2s;
+  }
+  .trust-logo:hover { color:rgba(255,255,255,0.5); }
+
+  #cta { padding:8rem 5%; position:relative; overflow:hidden; }
+  #cta::before {
+    content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    width:600px; height:600px;
+    background:radial-gradient(ellipse, rgba(255,92,26,0.15) 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .cta-inner { max-width:700px; margin:0 auto; text-align:center; position:relative; z-index:1; }
+  .cta-inner .section-title { font-size:clamp(2.2rem,5vw,4rem); margin-bottom:1.5rem; }
+  .cta-inner .section-sub { font-size:1.1rem; margin:0 auto 2.5rem; max-width:480px; }
+  .cta-disclaimer {
+    margin-top:1.2rem; font-size:.8rem; color:var(--muted);
+    display:flex; align-items:center; justify-content:center; gap:.4rem;
+  }
+
+  footer {
+    border-top:1px solid var(--border); padding:2rem 5%;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;
+  }
+  footer .logo { font-size:1.1rem; }
+  footer p { color:var(--muted); font-size:.8rem; }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+  .reveal { opacity:0; transform:translateY(32px); transition:opacity .7s ease, transform .7s ease; }
+  .reveal.visible { opacity:1; transform:translateY(0); }
+  .d1{transition-delay:.1s} .d2{transition-delay:.2s} .d3{transition-delay:.3s}
+
+  @media(max-width:900px){
+    .plans-grid,.steps,.demo-inner{grid-template-columns:1fr}
+    .plan-card.popular{transform:none}
+    .steps::before{display:none}
+    .step:first-child,.step:last-child,.step{border-radius:0}
+    .step:first-child{border-radius:16px 16px 0 0}
+    .step:last-child{border-radius:0 0 16px 16px}
+    .hero-stats{gap:1.5rem}
+    nav ul{display:none}
+    .phone-wrap{width:240px}
+    .phone-mockup{width:240px;height:440px}
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<nav>
+  <div class="logo">My<span>porsia</span></div>
+  <ul>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#plans">Plans</a></li>
+    <li><a href="#demo">Free Demo</a></li>
+  </ul>
+  <a href="https://wa.me/918875959402?text=Hey%2C+let%27s+have+a+meeting+and+discuss+further!" class="nav-cta" target="_blank">Get Free Agent →</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <canvas id="hero-canvas"></canvas>
+
+  <div class="hero-badge">
+    <span class="badge-dot"></span>
+    Live on WhatsApp · Zero cost · No commitment
+  </div>
+
+  <h1 class="hero-title">
+    <span>Your Business Deserves</span>
+    <span class="accent">An AI Agent</span>
+    <span>Not Another Chatbot.</span>
+  </h1>
+
+  <p class="hero-sub">
+    We build a <strong>fully working WhatsApp AI agent</strong> trained on your business — in <strong>7 days, completely free.</strong> Real thing, not a slide deck.
+  </p>
+
+  <div class="hero-actions">
+    <a href="https://wa.me/918875959402?text=Hey%2C+let%27s+have+a+meeting+and+discuss+further!" target="_blank" class="btn-primary">
+      🚀 Get My Free Agent
+    </a>
+    <a href="#how" class="btn-secondary">See How It Works ↓</a>
+  </div>
+
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">7</div><div class="stat-label">Days to deploy</div></div>
+    <div class="stat"><div class="stat-num">24/7</div><div class="stat-label">Always on</div></div>
+    <div class="stat"><div class="stat-num">₹0</div><div class="stat-label">To get started</div></div>
+  </div>
+
+  <div class="scroll-indicator"><div class="scroll-line"></div></div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="how-inner">
+    <div class="how-header reveal">
+      <div class="section-label">The Process</div>
+      <h2 class="section-title">Built & Live in 3 Steps</h2>
+      <p class="section-sub">No technical knowledge needed. You share the info, we handle everything else.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal d1">
+        <div class="step-num">1</div>
+        <h3>You Share Your Info</h3>
+        <p>Tell us your services, FAQs, and how you handle leads. A quick 15-min chat is all it takes — no forms, no decks.</p>
+      </div>
+      <div class="step reveal d2">
+        <div class="step-num">2</div>
+        <h3>We Build Your Agent</h3>
+        <p>Our technical team trains a WhatsApp AI agent on your exact business data. Real conversations, real outcomes.</p>
+      </div>
+      <div class="step reveal d3">
+        <div class="step-num">3</div>
+        <h3>Go Live in 7 Days</h3>
+        <p>Your agent is live on WhatsApp — answering queries, booking appointments, collecting leads. 24/7, hands-off.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PLANS -->
+<section id="plans">
+  <div class="plans-inner">
+    <div class="plans-header reveal">
+      <div class="section-label">Plans</div>
+      <h2 class="section-title">Pick Your Power Level</h2>
+      <p class="section-sub">Start free with The Bot or The Agent. Full Stack once you've seen it in action.</p>
+    </div>
+    <div class="plans-grid">
+      <div class="plan-card reveal d1">
+        <div class="plan-icon">🤖</div>
+        <div class="plan-name">The Bot</div>
+        <p class="plan-tagline">Starter — Stop losing leads. Automate the basics for your clinic or CA firm.</p>
+        <hr class="plan-divider">
+        <ul class="plan-features">
+          <li>Answers client queries instantly</li>
+          <li>Books appointments automatically</li>
+          <li>Collects documents from clients</li>
+          <li>Sends reminders & follow-ups</li>
+          <li>Human escalation built-in</li>
+          <li class="off">Autonomous 24/7 workflows</li>
+          <li class="off">Voice note understanding</li>
+          <li class="off">CRM integration</li>
+        </ul>
+      </div>
+      <div class="plan-card popular reveal d2">
+        <div class="popular-badge">⚡ Most Popular</div>
+        <div class="plan-icon">⚡</div>
+        <div class="plan-name">The Agent</div>
+        <p class="plan-tagline">Runs autonomously so you never miss a lead — even at 2 AM.</p>
+        <hr class="plan-divider">
+        <ul class="plan-features">
+          <li>Everything in The Bot</li>
+          <li>Runs 24/7 autonomously</li>
+          <li>Understands voice notes</li>
+          <li>Updates your CRM automatically</li>
+          <li>Handles multi-step workflows</li>
+          <li>Smart lead qualification</li>
+          <li class="off">Google & Meta Ads management</li>
+          <li class="off">Monthly campaign reports</li>
+        </ul>
+      </div>
+      <div class="plan-card reveal d3">
+        <div class="plan-icon">🚀</div>
+        <div class="plan-name">Full Stack</div>
+        <p class="plan-tagline">Complete hands-off growth engine — Ads, Agent, Reports, everything.</p>
+        <hr class="plan-divider">
+        <ul class="plan-features">
+          <li>Everything in The Agent</li>
+          <li>Google & Meta Ads management</li>
+          <li>Ads → WhatsApp lead funnel</li>
+          <li>Ad copy written for you</li>
+          <li>Monthly campaign reports</li>
+          <li>Full hands-off growth system</li>
+          <li>Priority support</li>
+          <li>Strategy calls included</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEMO -->
+<section id="demo">
+  <div class="demo-inner">
+    <div class="demo-visual reveal">
+      <div class="phone-wrap">
+        <div class="phone-glow"></div>
+        <div class="phone-mockup">
+          <div class="phone-screen">
+            <div class="wa-header">
+              <div class="wa-avatar">AI</div>
+              <div>
+                <div class="wa-name">Myporsia Agent</div>
+                <div class="wa-status">● Online</div>
+              </div>
+            </div>
+            <div class="wa-body" id="chat-body">
+              <!-- messages injected by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="demo-content reveal d2">
+      <div class="section-label">Free Demo</div>
+      <h2 class="section-title">See It Working<br>Before You Commit.</h2>
+      <p class="section-sub">We'll build a fully functional agent for your business — <strong style="color:var(--white)">completely free</strong>. No pitch. No slides. You see the real thing working on WhatsApp.</p>
+      <ul class="demo-list">
+        <li>
+          <span class="demo-list-icon">✅</span>
+          <div><strong>The Bot or The Agent</strong> — whichever fits your business right now</div>
+        </li>
+        <li>
+          <span class="demo-list-icon">⚡</span>
+          <div><strong>Live in 7 days</strong> — trained on your data, not a generic template</div>
+        </li>
+        <li>
+          <span class="demo-list-icon">🔒</span>
+          <div><strong>Zero commitment</strong> — love it or leave it, absolutely no strings attached</div>
+        </li>
+      </ul>
+      <a href="https://wa.me/918875959402?text=Hey%2C+let%27s+have+a+meeting+and+discuss+further!" target="_blank" class="btn-primary" style="width:100%;justify-content:center;font-size:1.05rem;padding:1rem 2rem;">
+        💬 Chat on WhatsApp → Get My Free Agent
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- TRUST -->
+<section id="trust">
+  <div class="trust-inner reveal">
+    <div class="trust-title">Built for service businesses like</div>
+    <div class="trust-logos">
+      <div class="trust-logo">CA Firms</div>
+      <div class="trust-logo">·</div>
+      <div class="trust-logo">Clinics</div>
+      <div class="trust-logo">·</div>
+      <div class="trust-logo">Tax Consultants</div>
+      <div class="trust-logo">·</div>
+      <div class="trust-logo">Doctors</div>
+      <div class="trust-logo">·</div>
+      <div class="trust-logo">Coaching Centres</div>
+      <div class="trust-logo">·</div>
+      <div class="trust-logo">Law Firms</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="cta-inner">
+    <div class="section-label reveal">Limited Spots · First Come First Served</div>
+    <h2 class="section-title reveal">Stop Losing Leads<br>While You Sleep.</h2>
+    <p class="section-sub reveal">Your competitors are already automating. Get your free WhatsApp AI agent built in 7 days — before they do.</p>
+    <a href="https://wa.me/918875959402?text=Hey%2C+let%27s+have+a+meeting+and+discuss+further!" target="_blank" class="btn-primary reveal" style="font-size:1.1rem;padding:1rem 2.5rem;">
+      🚀 Claim My Free Agent
+    </a>
+    <p class="cta-disclaimer reveal"><span>🔒</span> Free. No credit card. No commitment. Just results.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="logo">My<span>porsia</span></div>
+  <p>© 2025 Myporsia. Built for businesses that mean business.</p>
+  <a href="https://wa.me/918875959402?text=Hey%2C+let%27s+have+a+meeting+and+discuss+further!" target="_blank" style="color:var(--teal);font-size:.85rem;text-decoration:none;">Contact on WhatsApp →</a>
+</footer>
+
+<script>
+// CUSTOM CURSOR
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function animCursor(){
+  cursor.style.left=mx+'px';cursor.style.top=my+'px';
+  rx+=(mx-rx)*0.12;ry+=(my-ry)*0.12;
+  ring.style.left=rx+'px';ring.style.top=ry+'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cursor.style.width='20px';cursor.style.height='20px';ring.style.width='52px';ring.style.height='52px';ring.style.borderColor='rgba(255,92,26,0.8)';});
+  el.addEventListener('mouseleave',()=>{cursor.style.width='12px';cursor.style.height='12px';ring.style.width='36px';ring.style.height='36px';ring.style.borderColor='rgba(255,92,26,0.5)';});
+});
+
+// HERO CANVAS — 3D PARTICLE FIELD
+const canvas=document.getElementById('hero-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[],mouse={x:0,y:0};
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+resize();
+window.addEventListener('resize',()=>{resize();init();});
+window.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;});
+function rand(a,b){return Math.random()*(b-a)+a;}
+
+class Particle{
+  constructor(){this.reset(true);}
+  reset(init){
+    this.x=rand(0,W);this.y=rand(0,H);
+    this.z=rand(0.1,1);
+    this.vx=rand(-0.3,0.3);this.vy=rand(-0.3,0.3);
+    this.size=rand(1,2.5)*this.z;
+    this.opacity=rand(0.2,0.8)*this.z;
+    const c=['255,92,26','255,210,30','0,212,180'];
+    this.color=c[Math.floor(Math.random()*c.length)];
+  }
+  update(){
+    this.x+=this.vx+(mouse.x/W-0.5)*0.5*this.z;
+    this.y+=this.vy+(mouse.y/H-0.5)*0.5*this.z;
+    if(this.x<-10||this.x>W+10||this.y<-10||this.y>H+10)this.reset();
+  }
+  draw(){
+    ctx.beginPath();ctx.arc(this.x,this.y,this.size,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${this.color},${this.opacity})`;ctx.fill();
+  }
+}
+
+function init(){
+  particles=[];
+  const n=Math.min(Math.floor(W*H/7000),180);
+  for(let i=0;i<n;i++)particles.push(new Particle());
+}
+init();
+
+function drawConnections(){
+  const lim=110;
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x,dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<lim){
+        ctx.beginPath();ctx.moveTo(particles[i].x,particles[i].y);ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(255,92,26,${(1-d/lim)*0.1})`;ctx.lineWidth=0.5;ctx.stroke();
+      }
+    }
+  }
+}
+
+function drawGrid(){
+  ctx.strokeStyle='rgba(255,255,255,0.022)';ctx.lineWidth=0.5;
+  for(let x=0;x<W;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+}
+
+const orbs=[
+  {x:0.15,y:0.3,r:200,c:'255,92,26',ox:0,oy:0,spx:0.0007,spy:0.0005},
+  {x:0.85,y:0.5,r:160,c:'0,212,180',ox:0,oy:0,spx:-0.0005,spy:0.0007},
+  {x:0.5,y:0.85,r:120,c:'255,210,30',ox:0,oy:0,spx:0.0006,spy:-0.0004},
+];
+
+let t=0;
+function drawOrbs(){
+  t=performance.now();
+  orbs.forEach(o=>{
+    const cx=(o.x+Math.sin(t*o.spx)*0.06)*W;
+    const cy=(o.y+Math.cos(t*o.spy)*0.05)*H;
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,o.r);
+    g.addColorStop(0,`rgba(${o.c},0.13)`);g.addColorStop(1,`rgba(${o.c},0)`);
+    ctx.beginPath();ctx.arc(cx,cy,o.r,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+  });
+}
+
+// ROTATING 3D RING (hero accent)
+let ringAngle=0;
+function drawRing(){
+  ringAngle+=0.003;
+  const cx=W/2,cy=H/2,rx2=Math.min(W,H)*0.32,ry2=rx2*0.28;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(ringAngle);
+  ctx.beginPath();ctx.ellipse(0,0,rx2,ry2,0,0,Math.PI*2);
+  const grad=ctx.createLinearGradient(-rx2,0,rx2,0);
+  grad.addColorStop(0,'rgba(255,92,26,0)');
+  grad.addColorStop(0.3,'rgba(255,92,26,0.3)');
+  grad.addColorStop(0.5,'rgba(255,210,30,0.5)');
+  grad.addColorStop(0.7,'rgba(0,212,180,0.3)');
+  grad.addColorStop(1,'rgba(0,212,180,0)');
+  ctx.strokeStyle=grad;ctx.lineWidth=1.5;ctx.stroke();
+  ctx.restore();
+}
+
+function animate(){
+  ctx.clearRect(0,0,W,H);
+  drawGrid();drawOrbs();drawRing();
+  particles.forEach(p=>{p.update();p.draw();});
+  drawConnections();
+  requestAnimationFrame(animate);
+}
+animate();
+
+// SCROLL REVEAL
+const reveals=document.querySelectorAll('.reveal');
+const obs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);}});
+},{threshold:0.15});
+reveals.forEach(el=>obs.observe(el));
+
+// ANIMATED CHAT DEMO
+const messages=[
+  {type:'in',text:'Hi! 👋 I\'m your AI assistant from Dr. Sharma\'s Clinic. How can I help you today?',delay:400},
+  {type:'out',text:'I need to book an appointment for tomorrow morning.',delay:1200},
+  {type:'in',text:'Of course! We have slots at 9 AM, 11 AM, and 2 PM tomorrow. Which works best for you? 📅',delay:2200},
+  {type:'out',text:'11 AM please.',delay:3200},
+  {type:'in',text:'✅ Done! Your appointment is booked for tomorrow at 11 AM. You\'ll receive a reminder 1 hour before. See you then! 😊',delay:4200},
+];
+
+const chatBody=document.getElementById('chat-body');
+function addTyping(){
+  const t=document.createElement('div');t.className='typing';
+  t.innerHTML='<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  chatBody.appendChild(t);chatBody.scrollTop=chatBody.scrollHeight;return t;
+}
+function addMsg(m){
+  const el=document.createElement('div');
+  el.className=`msg ${m.type}`;
+  el.innerHTML=m.text+'<div class="msg-time">'+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</div>';
+  el.style.opacity='0';el.style.transform='translateY(8px)';el.style.transition='opacity 0.3s, transform 0.3s';
+  chatBody.appendChild(el);
+  chatBody.scrollTop=chatBody.scrollHeight;
+  requestAnimationFrame(()=>{el.style.opacity='1';el.style.transform='translateY(0)';});
+}
+
+let msgIdx=0;
+function runChat(){
+  if(msgIdx>=messages.length){
+    setTimeout(()=>{chatBody.innerHTML='';msgIdx=0;runChat();},3000);return;
+  }
+  const m=messages[msgIdx];
+  if(m.type==='in'){
+    const typing=addTyping();
+    setTimeout(()=>{typing.remove();addMsg(m);msgIdx++;setTimeout(runChat,700);},m.delay);
+  } else {
+    setTimeout(()=>{addMsg(m);msgIdx++;setTimeout(runChat,400);},m.delay);
+  }
+}
+runChat();
+</script>
+</body>
+</html>
